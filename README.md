@@ -68,7 +68,7 @@ Wie gesagt, da wir keinen Bootserver im gleichen Subnetz und auch kein DHCP-Rela
 
 Um das ganze zuverlässig reproduzieren/wiederholen zu können, benutzen wir
 als **Basis** eine **Neuinstallation** des Server seitens Strato.
-Diese kann jederzeit via https://www.strato.de/apps/CustomerService nach dem
+Diese kann jederzeit via <https://www.strato.de/apps/CustomerService> nach dem
 Login unter `Alle Pakete` durch Klicken auf `Aktion: STRATO VPS Linux VC4-8`
 und dann weiter via `Übersicht` links und `Serverdetails` mittig angestoßen
 werden und ist relativ fix fertig:
@@ -114,7 +114,8 @@ systemd-boot, den UEFI-Bootloader:
 	./003_mvGrub2efi.sh
 	```
 
-1. Live-Server-CD Boot einrichten. Da die ESP nun groß genug ist, können wir
+1. Live-Server-CD Boot einrichten.
+Da die ESP nun groß genug ist, können wir
 Kernel und Miniroot herunterladen und installieren. Das Skript macht das so,
 daß sowohl die UEFI-Booteinträge als auch das Grub-Menu entsprechend
 aktualisiert wird und der Live-Server sowhol via Grub als auch via systemd-boot
@@ -126,7 +127,8 @@ Gusto gleich oben im Skript für sich anpassen.
 	update-grub
 	```
 
-1. Server neustarten. Der letzte Befehl sollte grub so eingestellt haben
+1. Server neustarten.
+Der letzte Befehl sollte grub so eingestellt haben
 (siehe auch `/etc/default/grub.d/51-jel.cfg`), daß immer das Boot-Menu für
 30 Sekunden bei Neustart des Servers sichtbar ist und erst dann der als
 default eingestellte Eintrag zum Booten genutzt wird. Also Server neustarten:
@@ -157,51 +159,62 @@ README-rescue.md).
 
 ## Installation
 
-Läuft der Live-Server, hat dieser nach dem Booten automatisch das Installationsprogramm gestartet. Nun ist folgendes zu tun:
+Läuft der Live-Server, hat dieser nach dem Booten automatisch das Installationsprogramm gestartet. Damit konfigurieren wir das laufende System, springen dann auf die Kommandzeile und nehmen von dort die Installation unseres Servers vor.
 
-1. Sprache auswählen. Der Installer startet automatisch und frag nach der zu
+### Laufendes System konfigurieren
+
+1. Sprache auswählen.
+Der Installer startet automatisch und fragt nach der zu
 verwendenden Sprache. Ist im Prinzip egal, da der eh Schrott bzw. nicht zu gebrauchen ist, kann aber zumindest bis die Tastur-Auswahl kommt, das ganze Prozedere vereinfachen.
 
 	![installer Sprache](images/installer-001-sprache.gif)
 
-1. Installer Update. Da wir den eh nicht nutzen, ist das völlig Wurst - __Continue without updating__
+1. Installer Update.
+Da wir den eh nicht nutzen, ist das völlig Wurst - **Continue without updating**
 
 	![installer Update](images/installer-002-update.gif)
 
-1. Tastatur-Auswahl. Mit Pfeil-Taste hoch bzw. runter navigiert man zum jeweiligen Feld, stellt das gewünschte ein und schließt final mit __Done__ ab.
+1. Tastatur-Auswahl.
+Mit Pfeil-Taste hoch bzw. runter navigiert man zum jeweiligen Feld, stellt das gewünschte ein und schließt final mit **Done** ab.
 
 	![installer Keyboard](images/installer-003-keyboard.gif)
 
-1. Install-Typ-Auswahl. __Ubuntu Server (minimized)__ und mit __Done__ weiter.
+1. Install-Typ-Auswahl.
+**Ubuntu Server (minimized)** und mit **Done** weiter.
 
 	![installer Type](images/installer-004-type.gif)
 
-1. Netzwerk-Konfiguration. Hier haben wir die Möglichkeit, die Netzwerkeinstellungen anzupassen. In der Regel haut das alles so hin und können per __Done__ weiter gehen.
+1. Netzwerk-Konfiguration.
+Hier haben wir die Möglichkeit, die Netzwerkeinstellungen anzupassen. In der Regel haut das alles so hin und können per **Done** weiter gehen.
 
 	![installer Type](images/installer-005-network.gif)
 
-1. Proxy-Auswahl. Falls man einen Proxy benutzten möchte, kann man den jetzt angeben. Notwendig ist das in der Regel nicht und gehen via __Done__ weiter.
+1. Proxy-Auswahl.
+Falls man einen Proxy benutzten möchte, kann man den jetzt angeben. Notwendig ist das in der Regel nicht und gehen via **Done** weiter.
 
 	![installer Type](images/installer-006-proxy.gif)
 
-1. Ubuntu-Spiegel-Auswahl. Da wir noch 1-2 Pakete nachinstallieren müssen, ist
+1. Ubuntu-Spiegel-Auswahl.
+Da wir noch 1-2 Pakete nachinstallieren müssen, ist
 die Auswahl des zu verwendenden Ubuntu-Repositories (Paket-Spiegel) wichtig.
 Per default ist das topologisch vermeintlich günstigste voreingestellt und
-ok. Weiter mit __Done__.
+ok. Weiter mit **Done**.
 
 	![installer Type](images/installer-007-pkgrepo.gif)
 
-1. Disk Konfiguration. Wir wollen nicht die komplette disk löschen und wollen
+1. Disk Konfiguration.
+Wir wollen nicht die komplette disk löschen und wollen
 auch unsere bereits eingerichtete Grub Stage 1.5- und EFI-Partition behalten.
 Ebenfalls ist die Verwendung von nem LVM völliger Blödsinn - wir haben a) nur
 eine virtuelle Disk und b) hat ZFS alles was wir brauchen. Also weiter ohne
-sinnlosem overhead mit __Custome storage layout__ und __Done__.
+sinnlosem overhead mit **Custome storage layout** und **Done**.
 
 	![installer Type](images/installer-008-disk.gif)
 
-1. Storage Layout. Und hier sind wir schon an der Stelle, wo sowohl Ubuntu
+1. Storage Layout.
+Und hier sind wir schon an der Stelle, wo sowohl Ubuntu
 Installer (Subiquity) als auch Debian Installer (Preseed) jämmerlich versagen,
-und das ärgerlicher Weise schon seit *Dekaden*!
+und das ärgerlicher Weise schon seit _Dekaden_!
 
 	Preseed läßt sich noch austricksen, in dem man in eine shell wechselt, das
 rootfs dort konfiguriert und an /target mounted (ich habe dazu, solange es
@@ -218,18 +231,39 @@ absolut traurige Nummer).
 
 	Also brechen wir hier ab und machen manuell von der shell aus weiter.
 
-1. Shell aktivieren. Dazu drücken wir Strg+Z oder F2. Alternativ können wir auch über das Menu oben rechts via **Help | Enter shell**-starten.
+
+### Die manuelle Installation
+
+Wir befinden uns an einer definierten Stelle im Live-Server Installer: In der `Storage configuration`. Nun ist folgendes zu tun:
+
+1. Auf Kommandozeile wechseln.
+Dazu drücken wir Strg+Z oder F2. Alternativ können wir auch über das Menu oben rechts via **Help | Enter shell**-starten.
 
 	![installer Type](images/installer-010-shell.gif)
 
 	Das sollte dann so aussehen:
+
 	![installer Type](images/installer-010-shell-prompt.gif)
 
 	> [!TIP]
 	> Falls `<Strg>+<Taste>` nicht funktionieren zu scheint: Viele Tatstaturen
 	> haben zwei `<Strg>`-Tasten - eine davon funktioniert meistens.
 
-1. SSH server starten. Um einfacher arbeiten und copy-and-paste streßfrei
+1. Installer Paßwort setzen.
+Bevor wir unseren SSH-Dienst für den entfernten
+Zugriff starten, setzen wir sicherheitshalber das Paßwort des Live-Server-Nutzers **installer** auf ein uns bekanntes (oder ersetzen alternativ den Paßwort-Hash durch einen '*'):
+
+	```sh
+	passwd installer
+	# check, daß es keine weiteren Accounts mit eines gesetzten Hash existiert (2. Feld)
+	cat /etc/shadow
+	```
+
+Dieses Paßwort (d.h. dessen Hash) wird auch für die Nutzer **root** und **admin** auf dem neu installierten System gesetzt, solange kein Asterisk (`*`) darin auftaucht und selbiges nicht leer ist! Es sollte nach erfolgreichem Boot der neuen Installation für beide neu gesetzt werden.
+
+
+1. SSH server starten.
+Um einfacher arbeiten und copy-and-paste streßfrei
 nutzen zu können, starten wir den SSH Server auf dem laufenden System. Sollte
 normalerweise automatisch passieren, da i.d.R. aber die host keys fehlen oder
 erst später generiert werden, schlägt der Start fehl. Also:
@@ -239,18 +273,21 @@ erst später generiert werden, schlägt der Start fehl. Also:
 	systemctl restart ssh
 	```
 
-1. Account root nutzbar machen. Der *root* Account hat per default kein
+1. Account root nutzbar machen.
+Der _root_ Account hat per default kein
 gültiges Passwort (Hashwert ist auf `*` gesetzt, der nie Ergebnis einer der
 für Passwörter verfügbaren Hash-Funktionen sein kann). Also am besten seine
 eigenen public ssh keys in /root/.ssh/authorized_keys2 ablegen (oder mit
-`passwd root` ein neues Paßwort für root temporär setzen). Z.B. für Nutzer
-_me_ und Rechner _mybox.de_:
+`passwd root` ein neues Paßwort für root temporär setzen).
+
+	Z.B. für Nutzer _me_ und Rechner _mybox.de_:
 
 	```sh
 	scp me@mybox.de:.ssh/authorized_keys2 /root/.ssh/
 	```
 
-1. SSH Zugang testen. Für IP die IP-Adresse des Strato-Servers benutzen
+1. SSH Zugang testen.
+Für IP die IP-Adresse des Strato-Servers benutzen
 (siehe auch `ip a`) oder, falls selbiger schon im DNS registriert ist,
 seinen {F|U}QDN halt:
 
@@ -258,18 +295,23 @@ seinen {F|U}QDN halt:
 	me@mybox >  ssh root@${IP}
 	```
 
-1. Hochladen unserer Skripte. Der Einfachheit halber schieben wir wieder alle hoch, so wie nach der Neuinstallation (siehe oben).
+1. Hochladen unserer Skripte.
+Der Einfachheit halber schieben wir wieder alle hoch, so wie nach der Neuinstallation (siehe oben).
 
 	```sh
 	scp *.sh *.kshlib 42_custom update-efi root@${IP}:
 	```
 
-1. Installation starten. Da die Skripte die ksh93 benutzen, die aber leider
+1. **[Blockgrößen-Anpassung und Partitionierung](../../../setup-bare-metal/README.md)**.
+
+	Bei einer normalen Kiste müßte nun der Datenträger, auf dem Linux installiert werden soll, formatiert werden (siehe [Link oben](../../../setup-bare-metal/README.md)). Bei einer KVM haben wir es allerdings mit einer virtuellen Festplatte zu tun und können deshalb bzgl. Blockgrößen nix ändern, müssen damit Vorlieb nehmen, was beim KVM-Server eingestellt ist. Die Partitionierung und das Anlegen der Dateisysteme übernimmt dann automatisch das Script im folgenden Schritt.
+
+1. Installation starten.
+Da die Skripte die ksh93 benutzen, die aber leider
 nicht per default installiert ist, installieren wir sie und starten
 anschließend die Installation des OS:
 
 	```sh
-	apt install -y ksh
 	./010_bootstrap-ubuntu.sh
 	```
 
@@ -287,7 +329,8 @@ anschließend die Installation des OS:
 	reboot
 	```
 
-1. Originalzustand sichern. Das tun wir nun effizient und ratz fatz in dem
+1. Originalzustand sichern.
+Das tun wir nun effizient und ratz fatz in dem
 wir uns auf dem Server per ssh einloggen, den package cache löschen und einen
 ZFS snapshot von / und /var erstellen:
 
@@ -368,7 +411,7 @@ auskommentiert (siehe auch `bootd-update.sh`)
 Phase gelöscht. Siehe env var `RM_PKGS` im Skript.
 - um auf jeder Maschine (egal ob GZ oder NGZ) eine stabile, sinnvolle user base
 zu haben, wird `fixUidGids()` benutzt - per default prinzipiell ein Aufruf von
-http://pkg.cs.ovgu.de/intern/fixUidGids.sh
+<http://pkg.cs.ovgu.de/intern/fixUidGids.sh>
 - Das automat. Erstellen von in `/usr/lib/sysusers.d/` definierten Accounts via
 systemd wird durch entsprechende Links in  `/etc/sysusers.d/` unterbunden.
 Schwachmatische Account-Namen wie `www-data` statt `webservd` etc. wollen wir
@@ -395,7 +438,7 @@ dessen zfs module). Wer aber gerne Trouble haben oder mit uralt ZFS-Versionen
 arbeiten möchte, kann das wieder aktivieren - tut nicht weh, funktioniert aber
 mit modernem ZFS halt nicht.
 - `/etc/initramfs-tools/initramfs.conf` wurde so angepaßt, daß es nur noch
-die direkt erkennbaren zum Booten notwendigen Module ins Miniroot koppiert
+die direkt erkennbaren zum Booten notwendigen Module ins Miniroot kopiert
 (siehe `MODULES=` Einstellung). Damit wird das erzeugte Minioot alias initrd
 von ca. 80 auf 20 MB reduziert - bootet damit viel fixer und hat weniger
 unnötigen Ballast an Bord.
@@ -456,19 +499,19 @@ gehabt.
 > [!IMPORTANT]
 > Damit man einen `(initramfs)` prompt im Fehlerfall bekommt ist es extrem
 > wichtig, daß die Kernel-Start-Parameter ein `console=tty1` als letzten
-> console-Parameter stehen hat. Bei den default Neuinstallationen Stratos 
+> console-Parameter stehen hat. Bei den default Neuinstallationen Stratos
 > enthalten die Startparamter `console=tty1 console=ttyS0`. Im Fehlerfall sieht
 > man dann nichts (nur die Kernelausgaben wie geladenen Module etc.) aber weder
-> irgendwelche Debug/Fehler-Messages der Bootskripte noch den `(initramfs)` 
+> irgendwelche Debug/Fehler-Messages der Bootskripte noch den `(initramfs)`
 > prompt. Es scheint, als ob der Kernel hängt. Tut er aber nicht, sondern
 > wartet auf `ttyS0` auf weitere Befehle. `ttyS0` ist aber offensichtlich nicht
 > mit der VNC-Konsole verbunden. Deshalb entweder `console=ttyS0 console=tty1`
 > verwenden, oder `console=ttyS0` komplett weglassen. In den Strato-FAQ ist
 > derzeit nirgends zu finden, wo mit ttyS0 verbunden ist.
 
-Will man mal händisch temp. Bootparameter für einen einzelnen Eintrag 
+Will man mal händisch temp. Bootparameter für einen einzelnen Eintrag
 vornehmen, sollte man dies in einer *.conf in `/boot/efi/loader/entries/` tun.
-Beste Praxis, eine bestehende *.conf in eine ähnlich benannte im gleichen 
+Beste Praxis, eine bestehende*.conf in eine ähnlich benannte im gleichen
 Verzeichnis kopieren und die Kopie dann nach Gusto anpassen. Per `update-grub`
 wird dann auch die `/boot/efi/grub/gub.cfg` synchronisiert.
 Bevor man das tut, jedoch immer nochmal mit `bootctl list` checken, ob alles

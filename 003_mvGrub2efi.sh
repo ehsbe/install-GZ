@@ -23,7 +23,7 @@ typeset -r DEV='vda'		# Die zu ändernde disk. Nur mit vda bisher getestet.
 #   -       503316447       503316479	16.5 KiB               GPT Backup
 
 # Das Produktiv-System (default) wird per Legacy-Boot (MBR) via /dev/vda, das
-# Rettungssystem/Installer? per UEFI-Boot von einer virtuellen CD gebooted. 
+# Rettungssystem/Installer? per UEFI-Boot von einer virtuellen CD gebooted.
 # Legacy-Bootloader ist Grub, ergo wird Sektor 0 durch den MBR und die
 # Sektoren 1..33 durch die GPT belegt. In der ersten BIOS GPT-Partition (14)
 # befindet sich das grub core.img auch als stage 1.5 bezeichnet (was bei
@@ -59,7 +59,7 @@ typeset -r DEV='vda'		# Die zu ändernde disk. Nur mit vda bisher getestet.
 # Menu aufgenommen werden, schieben wir Grub unser /etc/grub.d/42_custom
 # unter. Sprich, wenn am UEFI-Boot was geändert wird, dann einfach
 # update-grub aufrufen und fertig.
- 
+
 typeset -r VERSION='1.0' FPROG=${.sh.file} PROG=${FPROG##*/} SDIR=${FPROG%/*}
 
 for H in log.kshlib ; do
@@ -123,9 +123,9 @@ function getPartitions {
 
 function adjustGrub {
 	Log.info "Verlege Grub config + modules nach /boot/efi/ ..."
-
-	${DRY} ${PLUS} grub-install --target=i386-pc --boot-directory=/boot/efi \
-  		/dev/${DEV}
+	typeset GI=${ whence grub-install ; }
+	[[ -z ${GI} ]] && Log.fatal "grub-install nicht gefunden!" && GI='grub-install'
+	${DRY} ${PLUS} ${GI} --target=i386-pc --boot-directory=/boot/efi /dev/${DEV}
 	${DRY} ${PLUS} rm -rf /boot/grub
 	${DRY} ${PLUS} ln -s efi/grub /boot/grub
 	${DRY} ${PLUS} update-grub
@@ -146,7 +146,7 @@ GRUB_TERMINAL=console
 
 	typeset R=/etc/grub.d/42_custom
 	${DRY} ${PLUS} cp ${SDIR}/42_custom "$R"
-	${DRY} ${PLUS} chmod 0755 "$R" 
+	${DRY} ${PLUS} chmod 0755 "$R"
 	[[ -e ${ZROOT}/boot/grub/device.map ]] || \
 		${DRY} ${PLUS} /usr/sbin/grub-mkdevicemap
 	${DRY} ${PLUS} update-grub

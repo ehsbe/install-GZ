@@ -12,7 +12,7 @@ typeset -r ADM_PW='$y$j9T$/WT9zdUkx21tL9MWFqw2l1$Zj216wTdrQ2C6aDIXQI0n6fNAMBCLFw
 # Zusätzliche Pakete für's miniroot
 PKGS='ssh,vim,ksh,gawk,xz-utils,acl,iptables,ulogd2,ca-certificates,autofs,lsof,strace,patch,ed,m4,procmail,liblockfile1,tcsh,zstd,bzip2,rsync'
 # und für GZs noch zusätzlich
-PKGS+=',gdisk,zfsutils-linux,zfs-initramfs,zfs-zed,linux-image-generic,efibootmgr,apparmor,at,bc,binfmt-support,bridge-utils,apt-utils,curl,debootstrap,dmidecode,dosfstools,ethtool,file,fping,hdparm,iftop,iputils-tracepath,ipmitool,irqbalance,lshw,ltrace,lxc,lxc-templates,initramfs-tools,nfs-kernel-server,nicstat,net-tools,numactl,nvme-cli,pciutils,psmisc,smartmontools,systemd-boot,systemd-oomd,tcpdump,time,usbutils,iso-codes'
+PKGS+=',gdisk,zfsutils-linux,zfs-initramfs,zfs-zed,linux-image-generic,efibootmgr,apparmor,at,bc,binfmt-support,bridge-utils,apt-utils,curl,debootstrap,dmidecode,dosfstools,ethtool,file,fping,hdparm,iftop,iputils-tracepath,ipmitool,irqbalance,lshw,ltrace,lxc,lxc-templates,initramfs-tools,nfs-kernel-server,nicstat,net-tools,numactl,nvme-cli,pciutils,psmisc,smartmontools,systemd-boot,systemd-oomd,tcpdump,time,usbutils,iso-codes,traceroute,ripgrep'
 # und da Steinzeit-Strato noch immer legacy boot macht
 PKGS+=',grub-pc'
 # normalerweise nur für NGZs benötigt

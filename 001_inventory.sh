@@ -20,6 +20,10 @@ function checkDisks {
 	typeset -A PART2DISK SEEN
 	integer HAS_NVME=0
 
+	X=${ whence lsscsi ; }
+	[[ -z $X ]] && ${PLUS} apt install lsscsi
+	lsscsi >misc/lsscsi.out
+
 	run lsblk -dp
 	run df -h
 	LAST=
