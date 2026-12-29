@@ -2,28 +2,31 @@
 
 # apt install ksh
 
-typeset -r OS_REL='noble' OS_VERS='24.04' TMP_ROOT=/target \
-	DEV='/dev/vda2'	# ZFS partition: bei Änderung code unten anpassen!!!
+typeset -r OS_REL='noble' OS_VERS='24.04' TMP_ROOT=/target
+typeset DEV='/dev/vda2'	# ZFS partition: bei Änderung code unten anpassen!!!
 
-GZ='gw'
+# Hostname, falls nicht per Option angegeben und das script auf einer kvm läuft.
+DEFAULT_GZ_NAME='gw'
 
 typeset -r ADM_PW='$y$j9T$/WT9zdUkx21tL9MWFqw2l1$Zj216wTdrQ2C6aDIXQI0n6fNAMBCLFwFhBGAxEKwnF3' ROOT_PW='$y$j9T$Pil//tXctYMdypFCNXWob.$miNkHZ.tL3UtcJusrN7v.yL4mEDlU5lHGwb7ZPnQn56'
 
 # Zusätzliche Pakete für's miniroot
 PKGS='ssh,vim,ksh,gawk,xz-utils,acl,iptables,ulogd2,ca-certificates,autofs,lsof,strace,patch,ed,m4,procmail,liblockfile1,tcsh,zstd,bzip2,rsync'
 # und für GZs noch zusätzlich
-PKGS+=',gdisk,zfsutils-linux,zfs-initramfs,zfs-zed,linux-image-generic,efibootmgr,apparmor,at,bc,binfmt-support,bridge-utils,apt-utils,curl,debootstrap,dmidecode,dosfstools,ethtool,file,fping,hdparm,iftop,iputils-tracepath,ipmitool,irqbalance,lshw,ltrace,lxc,lxc-templates,initramfs-tools,nfs-kernel-server,nicstat,net-tools,numactl,nvme-cli,pciutils,psmisc,smartmontools,systemd-boot,systemd-oomd,tcpdump,time,usbutils,iso-codes,traceroute,ripgrep'
-# und da Steinzeit-Strato noch immer legacy boot macht
-PKGS+=',grub-pc'
-# normalerweise nur für NGZs benötigt
-#PKGS+=',nfs-common,ldap-utils'
+PKGS+=',gdisk,zfsutils-linux,zfs-initramfs,zfs-zed,linux-image-generic,efibootmgr,apparmor,at,bc,binfmt-support,bridge-utils,apt-utils,curl,debootstrap,dmidecode,dosfstools,ethtool,file,fping,hdparm,iftop,iputils-tracepath,ipmitool,irqbalance,lshw,ltrace,lxc,lxc-templates,initramfs-tools,nfs-kernel-server,nicstat,net-tools,numactl,nvme-cli,pciutils,psmisc,smartmontools,systemd-boot,systemd-oomd,tcpdump,time,usbutils,iso-codes'
 # Und von unserem eigenen repo
 ADD_PKGS='bsd-mailx sendmail node-exporter vmagent root'
 ADD_REPO='http://pkg.cs.ovgu.de/LNF/linux/ubuntu'
 
 RM_PKGS='libnss-systemd mawk debconf-i18n isc-dhcp-client isc-dhcp-common ntpdate sudo console-setup ubuntu-advantage-tools dmsetup libnetplan1 ubuntu-pro-client python3-mdurl python3-pkg-resources python3-typing-extensions python3-yaml python3-netifaces python3-cffi-backend networkd-dispatcher gir1.2-glib-2.0 krb5-locales libatm1t64 libfribidi0 libgirepository-1.0-1 libglib2.0-data libtext-charwidth-perl libtext-iconv-perl libyaml-0-2 python3-dbus cloud-image-utils binutils dbus-user-session dns-root-data arch-test dirmngr keyboxd ibverbs-providers libsasl2-modules lxcfs mmdebstrap systemd-timesyncd systemd-hwe-hwdb libopenipmi0t64 publicsuffix'
-# Bei NGZs
-#RM_PKGS+=' e2fsprogs e2fslibs libext2fs2t64 dhcpcd-base eject kmod libss2 libpam-cap'
+GRUB_PKGS='grub-common grub-gfxpayload-lists grub-pc grub-pc-bin grub2-common'
+
+# Manche LXC-Zonen brauchen Zugang zur zentralen UserDB via LDAP und dem
+# Home dieser Nutzer via NFS.
+NGZ_PKGS='nfs-common,ldap-utils'
+# Die folgenden aber i.d.R. nicht
+NGZ_RM_PKGS='e2fsprogs e2fslibs libext2fs2t64 dhcpcd-base eject kmod libss2 libpam-cap'
+
 
 typeset -r VERSION='1.0' FPROG=${.sh.file} PROG=${FPROG##*/} SDIR=${.sh.file%/*}
 LIC='[-?'"${VERSION}"' ]
@@ -59,12 +62,12 @@ function mkZfs {
 	Log.info "$0: Setze ZFS auf ..."
 
 	integer HAS_ZFS_PART=0 HAS_PART=0 NEED_SWAP=0
-	typeset X P
+	typeset X P DISK=${DEV%${PPFX}2}
 
 	[[ ! -x /usr/sbin/zfs ]] && ${DRY} apt install -y zfsutils-linux
 	[[ -x /usr/sbin/zfs ]] && Log.info 'zfs utils ok.' || exit 99
 
-	X=${ getPartType 2 ${DEV%2}; }
+	X=${ getPartType 2 ${DISK}; }
 	if [[ -n $X ]]; then
 		HAS_PART=1
 		if [[ ${X: -3:3} == 'ZFS' ]]; then
@@ -73,7 +76,7 @@ function mkZfs {
 			:
 		elif [[ ${X:0:4} == 'EFI ' ]]; then
 			# Check, whether we need to swap it with root
-			X=${ getPartType 1 ${DEV%2}; }
+			X=${ getPartType 1 ${DISK}; }
 			if [[ ${X:0:6} == 'Linux ' ]]; then
 				NEED_SWAP=1
 			else
@@ -94,13 +97,13 @@ function mkZfs {
 		Log.info 'ZFS partition existiert bereits. Lassen sie so, wie sie ist.'
 	else
 		if (( NEED_SWAP )); then
-			${DRY} sgdisk -r 2:1 ${DEV%2}
+			${DRY} sgdisk -r 2:1 ${DISK}
 			${DRY} partprobe
 		fi
 		# We just delete it the Linux FS Part and create it so that it w/o
 		# setting start:end to get automatically all the remaining disk space.
-		${DRY} sgdisk -d 2 ${DEV%2}
-		${DRY} sgdisk -n 2 -t 2:bf01 -c 2:zfs ${DEV%2}
+		${DRY} sgdisk -d 2 ${DISK}
+		${DRY} sgdisk -n 2 -t 2:bf01 -c 2:zfs ${DISK}
 	fi
 	X=${ zpool status rpool 2>/dev/null; }
 	[[ -z $X ]] && ${DRY} zpool import -N -f -R ${TMP_ROOT} rpool 2>/dev/null
@@ -187,6 +190,7 @@ function mkZfs {
 	fi
 
 	P='rpool'
+	${DRY} zfs set mountpoint=/rpool "$P"
 	for X in ${GZ} local home admin ; do
 		P+="/$X"
 		X=${ zfs list $P 2>/dev/null ; }
@@ -194,7 +198,7 @@ function mkZfs {
 			Log.info "Lege '$P' ZFS an ..."
 			${DRY} zfs create -u $P
 		else
-			${DRY} zfs inerit mountpoint "$P"
+			${DRY} zfs inherit mountpoint "$P"
 			Log.info "ZFS '$P' gibt es schon - ok."
 		fi
 	done
@@ -204,15 +208,15 @@ function mkZfs {
 function installDebootstrap {
 	Log.info "$0: Installiere debootstrap ..."
 	${DRY} apt update
-	${DRY} apt upgrade
+	${DRY} apt upgrade -y
 	${DRY} apt install -y debootstrap
 }
 
 function umountTarget {
 	Log.info "$0: Gebe ${TMP_ROOT} frei ..."
-	typeset A X ZFS T F=${TMP_ROOT}/boot/efi
+	typeset A X ZFS T F=${TMP_ROOT}/boot/efi PEFI=${DEV%${PPFX}2}${PPFX}1
 
-	grep -q '^/dev/vda1' /proc/mounts && ${DRY} umount /dev/vda1
+	grep -q "^${PEFI}" /proc/mounts && ${DRY} umount ${PEFI}
 	for X in proc sys dev ; do
 		F="${TMP_ROOT}/$X"
 		[[ -e ${TMP_ROOT}/$X/bus ]] && ${DRY} umount $F
@@ -221,7 +225,7 @@ function umountTarget {
 	grep ^rpool /proc/mounts | sort -r | while read ZFS X T; do
 		[[ ${ZFS} == 'rpool/ROOT/linux' || ${ZFS} == 'rpool' ]] && continue
 		[[ ${ZFS} == 'rpool/ROOT/linux/var' ]] && umount $X && continue
-		${DRY} zfs unmount "${ZFS}" || ls -al "$X"
+		${DRY} zfs unmount "${ZFS}" || { [[ -n $X ]] && ls -al "$X" ; }
 	done
 	# 2nd pass with rpool (rootfs gets automatically umounted)
 	${DRY} zfs unmount rpool || ls -al "$X"
@@ -240,7 +244,8 @@ function umountTarget {
 function mountTarget {
 	umountTarget
 	Log.info "$0: Flansche ${TMP_ROOT} an ..."
-	typeset X=${ zpool status rpool 2>/dev/null; } ZFS A
+	typeset X=${ zpool status rpool 2>/dev/null; } ZFS A \
+		PEFI=${DEV%${PPFX}2}${PPFX}1
 	unset POSIXLY_CORRECT
 	if [[ -z $X ]]; then
 		${DRY} zpool import -N -f -R ${TMP_ROOT} rpool
@@ -251,7 +256,7 @@ function mountTarget {
 	[[ -d ${TMP_ROOT}/var ]] || mkdir ${TMP_ROOT}/var
 	${DRY} mount -t zfs rpool/ROOT/linux/var ${TMP_ROOT}/var
 	[[ -d ${TMP_ROOT}/boot/efi ]] || ${DRY} mkdir -p ${TMP_ROOT}/boot/efi
-	${DRY} mount ${DEV%2}1 ${TMP_ROOT}/boot/efi
+	${DRY} mount ${PEFI} ${TMP_ROOT}/boot/efi
 	${DRY} mkdir ${TMP_ROOT}/{dev,proc,sys} 2>/dev/null
 	${DRY} mount --bind /dev ${TMP_ROOT}/dev
 	${DRY} mount --bind /proc ${TMP_ROOT}/proc
@@ -277,6 +282,7 @@ function runBootstrap {
 		--arch=amd64 --include=${PKGS} --keep-debootstrap-dir \
 		--exclude=libnss-systemd \
 		${OS_REL} ${TMP_ROOT} http://de.archive.ubuntu.com/ubuntu
+	[[ -x ${TMP_ROOT}/bin/bash ]]
 }
 
 function saveOrig {
@@ -313,7 +319,7 @@ function postBootstrap {
 		${TMP_ROOT}/usr/lib/tmpfiles.d/static-nodes-permissions.conf
 
 	if [[ -d ${TMP_ROOT}/debootstrap ]]; then
-		${DRY} rm -f ${TMP_ROOT}/var/log/debootstrap
+		${DRY} rm -rf ${TMP_ROOT}/var/log/debootstrap
 		${DRY} mv ${TMP_ROOT}/debootstrap ${TMP_ROOT}/var/log/
 		${DRY} rm -f ${TMP_ROOT}/var/log/debootstrap.log
 	fi
@@ -354,6 +360,7 @@ function rmPkgs {
 	Log.info "$0: Schmeiße unnötige Pakete weg: ${RM_PKGS}"
 	[[ -e /target/var/lib/dpkg/info/sudo.prerm ]] && \
 	${DRY} sed -i -e '/check_password;/ d' /target/var/lib/dpkg/info/sudo.prerm
+	(( USE_GRUB )) || RM_PKGS+=" ${GRUB_PKGS}"
 	${DRY} chroot /target \
 		/usr/bin/apt purge --allow-remove-essential -y ${RM_PKGS}
 	${DRY} chroot /target /usr/bin/apt -y autoremove
@@ -373,15 +380,35 @@ function fixGrub {
 	Log.info "$0: Fixe grub installation ..."
 	typeset MID_OLD=$(</etc/machine-id) MID_NEW=$(<${TMP_ROOT}/etc/machine-id)
 	typeset -A KERNLS
-	typeset F K X C
+	typeset D F K X C TTY A
 	integer T
+	# strato-kvm uses tty1 as serial console
+	A=( ${ cat /proc/cmdline ; } )
+	for X in ${A[@]} ; do
+		[[ ${X:0:8} == 'console=' ]] && TTY=${X:8} && break
+	done
+	if [[ -z ${TTY} ]]; then
+		ps -N --ppid=2 -o tty,pid,ppid,cmd --sort=+user,+pid | while read X ; do
+			[[ $X == *subiquity\ --serial* ]] || continue
+			A=( ${ print -- $X ; } )
+			[[ ${A:0:3} == 'tty' ]] && TTY="$A"
+		done
+	fi
 	typeset GRUB_TIMEOUT='30' GRUB_TIMEOUT_STYLE='menu' \
 		GRUB_DISABLE_OS_PROBER='true' GRUB_TERMINAL='console' \
-		GRUB_CMDLINE_LINUX_DEFAULT='net.ifnames=0 console=tty1 systemd.unified_cgroup_hierarchy=1 swapaccount=1 noresume crashkernel=auto bootdegraded=true zdirs=/dev/chassis/SYS,/dev debug=y'
+		GRUB_CMDLINE_LINUX_DEFAULT="net.ifnames=0 console=${TTY:-tty1} systemd.unified_cgroup_hierarchy=1 swapaccount=1 noresume crashkernel=auto bootdegraded=true zdirs=/dev/chassis/SYS,/dev debug=y"
+	if (( ! USE_GRUB )); then
+		for D in /etc/grub.d /etc/default/grub.d /boot/efi/grub /boot/grub; do
+			[[ -h ${TMP_ROOT}/$D ]] && rm -f ${TMP_ROOT}/$D
+			[[ -d ${TMP_ROOT}/$D ]] && rm -rf ${TMP_ROOT}/$D
+		done
+	fi
 
 	# cleanup old crap - old kernels are gone so remove all entries
 	${DRY} rm -rf ${TMP_ROOT}/boot/efi/${MID_OLD} ${TMP_ROOT}/boot/efi/EFI \
 		${TMP_ROOT}/boot/efi/loader/entries/${MID_OLD}-*.conf
+	${DRY} chown root:staff ${TMP_ROOT}/boot/efi
+	${DRY} chmod 0750 ${TMP_ROOT}/boot/efi
 	${DRY} chroot ${TMP_ROOT} /usr/bin/bootctl install
 
 	${DRY} cp ${SDIR}/update-efi ${TMP_ROOT}/usr/sbin/
@@ -396,7 +423,7 @@ function fixGrub {
 		. "$F"
 	done
 	K="root=ZFS=rpool/ROOT/linux ro ${GRUB_CMDLINE_LINUX_DEFAULT}"
-	#K+=" crashkernel=384M-2G:64M,2G-16G:128M,16G-128G:256M,128G-1024G:512M,1024G-:768M"
+	K+=" crashkernel=384M-2G:64M,2G-16G:128M,16G-128G:256M,128G-1024G:512M,1024G-:768M"
 	for F in ~(N)${TMP_ROOT}/boot/efi/loader/entries/${MID_NEW}-*.conf ; do
 		${DRY} sed -i -e "/^options/ s|^.*|options    ${K}|" "$F"
 	done
@@ -413,7 +440,8 @@ function fixGrub {
 	${DRY} cp ${SDIR}/{003_mvGrub2efi.sh,log.kshlib,42_custom} \
 		${TMP_ROOT}/var/tmp/
 	unset POSIXLY_CORRECT
-	${DRY} chroot ${TMP_ROOT} /var/tmp/003_mvGrub2efi.sh -x adjustGrub
+	[[ -d ${TMP_ROOT}/etc/grub.d ]] && \
+		${DRY} chroot ${TMP_ROOT} /var/tmp/003_mvGrub2efi.sh -x adjustGrub
 
 	F="${TMP_ROOT}/boot/efi/loader/loader.conf"
 	while read -A X ; do
@@ -449,6 +477,9 @@ function fixUidGids {
 
 function addAdmin {
 	Log.info "$0: Lege admin home an ..."
+	print 'admin *,default:root' >${TMP_ROOT}/etc/root.conf
+	chmod 0600 ${TMP_ROOT}/etc/root.conf
+
 	# nach fixUidGids()
 	# Per Konvention
 	${DRY} chroot ${TMP_ROOT} /usr/sbin/adduser --system --uid 101 --gid 10 \
@@ -465,8 +496,6 @@ function addAdmin {
 	typeset F='.ssh/authorized_keys2'
 	[[ -s ~admin/$F ]] && cp ~admin/$F $P/admin/$F && return 0
 	[[ -s /root/$F ]] && cp /root/$F $P/admin/$F && return 0
-	print 'admin *,default:root' >${TMP_ROOT}/etc/root.conf
-	chmod 0600 ${TMP_ROOT}/etc/root.conf
 
 	return 1
 }
@@ -493,19 +522,22 @@ MACAddressPolicy=none
 '		>${DST}/10-bridges.link
 
 	typeset -A IP4 IP6
-	typeset A L KEY VAL VNIC PHY_MAC PCI POLICY='MACAddressPolicy=persistent'
+	typeset A L KEY VAL VNIC PHY_MAC PCI POLICY='MACAddressPolicy=persistent' GW
 	integer USE_PHY_MAC=0
-	typeset VIRT_MAC='00:80:41:' LL_IP GZ_VNIC
+	typeset VIRT_MAC='00:80:41:' LL_IP GZ_VNIC SEARCH
 	networkctl status | while read -A L ; do
 		[[ -z $L ]] && break
 		VAL=
-		if [[ $L == 'Gateway:' ]]; then
+		if [[ -z ${GW} && $L == 'Gateway:' ]]; then		# one GW is sufficient
 			VAL="${L[1]}"
 			VNIC="${L[3]}"
 			KEY='GW'
 		elif [[ $L == 'DNS:' ]]; then
 			VAL="${L[1]}"
 			KEY='NS'
+		elif [[ $L == 'Search' ]]; then
+			KEY='SEARCH'
+			VAL="${L[2]}"
 		elif [[ ${L: -1:1} == ':' || ${L[1]} == 'Interfaces:' ]]; then
 			KEY=
 			continue
@@ -517,12 +549,7 @@ MACAddressPolicy=none
 	[[ -z ${VNIC} ]] && Log.fatal "Konnte VNIC nicht bestimmen." \
 		'Mußt /etc/systemd/network/ selber aufsetzen.' && return 1
 
-	L=${ readlink /sys/class/net/${VNIC} ; }
-	VAL=${L##*/pci} KEY=${VAL#*/} PCI=${KEY%%/*}
-	if [[ ${PCI} == '..' ]]; then
-		L=${ readlink /sys/class/net/mb0 ; }
-		VAL=${L##*/pci} KEY=${VAL#*/} PCI=${KEY%%/*}
-	fi
+	PCI=${ udevadm info -q property --property=ID_PATH --value /sys/class/net/${VNIC} ; }
 	PHY_MAC=$(</sys/class/net/${VNIC}/address)
 	LL_IP=${ printf "fe80::%x:%xff:fe%x:%x" \
 		16#${PHY_MAC:3:2} 16#${PHY_MAC:6:2} 16#${PHY_MAC:9:2} \
@@ -536,7 +563,7 @@ MACAddressPolicy=none
 	A=( ${L//./ } )
 	KEY=${ printf "%02x:%02x:00" ${A[2]} ${A[3]} ; }
 	VIRT_MAC+=${KEY}
-	# Falls die IP nen CIDR mit /32 hat (single IP network), dann gehen wird
+	# Falls die IP nen CIDR mit /32 hat (single IP network), dann gehen wir
 	# davon aus, daß es sich um eine Strato/... KVM handelt und das vNIC der
 	# Zone die dem phys. Gerät zugeteilte Adresse benutzen muß (alles andere
 	# filtert der Provider weg). Ergo bekommt das phy. Gerät unseren default
@@ -548,12 +575,27 @@ MACAddressPolicy=none
 		USE_PHY_MAC=1
 		POLICY="MACAddress=${VIRT_MAC}"
 	fi
+	if [[ -z ${IP4[SEARCH]} ]]; then
+		VAL=${ resolvectl domain ${VNIC} ; }
+		X=${VAL%: *}
+		if [[ -n ${.sh.match:2} ]]; then 
+			IP4[SEARCH]="${.sh.match:1}"
+		else
+			resolvectl domain | while read VAL ; do
+				X=${VAL%: *}
+				[[ -n ${.sh.match:2} ]] && IP4[SEARCH]+="${.sh.match:1}"
+			done
+		fi
+	fi
 	[[ -n ${IP[2]} ]] && IP4[IP]=${IP[2]}
+	[[ -n ${GZ} ]] && print "${GZ}" >${TMP_ROOT}/etc/hostname
+	A=( ${IP4[SEARCH]} )
+	print "${IP4[IP]%%/*}\t${GZ}.$A ${GZ}" >>${TMP_ROOT}/etc/hosts
 	X=${IP4[IP]%/*}
 	cat >${DST}/10-mb0.link<<EOF
 # 10-mb0.link
 [Match]
-Path=pci-${PCI}
+Path=${PCI}
 #Driver=virtio_net
 #MACAddress=${PHY_MAC}
 
@@ -593,17 +635,20 @@ MACAddress=$L
 Mode=bridge
 EOF
 
-	L= A="Gateway=${IP4[GW]:1}"
-	(( USE_PHY_MAC )) && A= L='[Route]
+	L= A=( ${IP4[GW]} )
+	GW="$A"
+	A="Gateway=${GW}"	# sometimes there are more than a single IP here
+	(( USE_PHY_MAC )) && A=  L='[Route]
 Destination='"${IP4[IP]}"'
 Scope=link
 
 [Route]
 Destination=0.0.0.0/0
-Gateway='"${IP4[GW]:1}"'
+Gateway='"${GW}"'
 GatewayOnLink=yes
 '
 
+	
 	cat >${DST}/40-${GZ_VNIC}.network<<EOF
 # 40-${GZ_VNIC}.network
 [Match]
@@ -616,8 +661,8 @@ IPv6AcceptRA=no
 LLDP=no
 Address=${IP4[IP]}
 $A
-#Domains=
-DNS=${IP4[NS]:1} ${IP6[NS]}
+Domains=${IP4[SEARCH]:1}
+DNS=${IP4[NS]:1} ${IP6[NS]:1}
 
 $L
 # alternativ
@@ -638,7 +683,7 @@ EOF
 
 function fixLogins {
 	Log.info "$0: Fixe admin und root account und server ssh setup ..."
-	typeset F="${TMP_ROOT}/root/.ssh"
+	typeset F="${TMP_ROOT}/root/.ssh" L APW RPW
 	if [[ -s ${TMP_ROOT}/local/home/admin/.ssh/authorized_keys2 ]]; then
 		${DRY} cp ${TMP_ROOT}/local/home/admin/.ssh/authorized_keys2 ${F}/
 	elif [[ -s ~admin/.ssh/authorized_keys2 ]]; then
@@ -651,10 +696,21 @@ function fixLogins {
 		Log.fatal 'Keine .ssh/authorized_keys2 gefunden. Mußt du selbst' \
 			"nach '$F/' bzw. '${TMP_ROOT}/local/home/admin/.ssh/' kopieren."
 	fi
+	APW=
+	while read L ; do
+		[[ ${L:0:10} == 'installer:' ]] || continue
+		L=${L:10}
+		APW=${L%%:*}
+	done</etc/shadow
+	if [[ -n ${APW} && ${APW} != *\** ]]; then
+		RPW="${APW}"
+	else
+		APW="${ADM_PW}" RPW="${ROOT_PW}"
+	fi
 	F="${TMP_ROOT}/etc/shadow"
-	${DRY} sed -i -re "/^admin:/ s|^admin:[^:]+:|admin:${ADM_PW}:|" "$F"
+	${DRY} sed -i -re "/^admin:/ s|^admin:[^:]+:|admin:${APW}:|" "$F"
 	Log.warn "Bitte Passwort für Nutzer 'admin' ändern!!!"
-	${DRY} sed -i -re "/^root:/ s|^root:[^:]+:|root:${ROOT_PW}:|" "$F"
+	${DRY} sed -i -re "/^root:/ s|^root:[^:]+:|root:${RPW}:|" "$F"
 	Log.warn "Bitte Passwort für Nutzer 'root' ändern!!!"
 	F='/tmp/defaults.conf'
 	cat >$F<<EOF
@@ -673,11 +729,12 @@ EOF
 }
 
 function createFstab {
+	typeset PEFI=${DEV%${PPFX}2}${PPFX}1
 	Log.info "$0: Erstelle /etc/fstab ..."
 	cat >${TMP_ROOT}/etc/fstab<<EOF
 tmpfs			/tmp	tmpfs	defaults,size=1g	0 0
 rpool/ROOT/linux/var	/var	zfs	defaults	0 0
-/dev/vda1	/boot/efi	vfat	defaults	0 0
+${PEFI}	/boot/efi	vfat	defaults	0 0
 /dev/zvol/rpool/swap	none	swap	defaults	0 0
 #//myprinter/file_share  /media/toshi    cifs    noauto,users,noserverino,guest,rw,noexec,dir_mode=0775,file_mode=0664,gid=1234,uid=5678 0 0
 EOF
@@ -732,15 +789,67 @@ VIDEOMODE=
 	${DRY} cp /tmp/console-setup ${TMP_ROOT}/etc/default/
 }
 
+typeset -l GZ
+
+function checkGZname {
+	typeset -n GZ=$1
+	[[ -z ${GZ} && $2 == 'kvm' ]] && GZ="${DEFAULT_GZ_NAME}"
+	if [[ -z ${GZ} ]]; then
+		ip route | while read -A L ; do
+			[[ $L == 'default' ]] || continue
+			A=( ${ getent hosts ${L[8]}; } )
+			[[ $A == ${L[8]} ]] || continue
+			[[ -n ${A[1]} ]] && GZ=${A[1]%%.*}
+			(( ${#GZ} < 16 )) && [[ ${GZ} =~ ^[a-z][-a-z0-9_]*$ ]] && break
+		done
+		[[ -n ${GZ} ]] && Log.info "Using GZ name '${GZ}'."
+	fi
+	if (( ${#GZ} > 16 )) || [[ ! ${GZ} =~ ^[a-z][-a-z0-9_]*$ ]]; then
+		Log.fatal 'Ungültiger nodename - exiting.'
+		return 1
+	fi
+	return 0
+}
+
+function getPartPrefix {
+	typeset -n PFX=$1
+	typeset FDEV P="$2"
+
+	FDEV=${P%2}
+	if [[ -z ${.sh.match} ]]; then
+		Log.fatal "${DEV} zeigt nicht auf Partition 2."
+		return 1
+	fi
+	[[ ${FDEV: -1:1} == 'p' ]] && FDEV=${FDEV%p} PFX='p' || PFX=
+	if [[ ! -b ${FDEV} ]]; then
+		Log.fatal "Datenträger '${FDEV}' ist kein Blockgerät."
+		return 3
+	fi
+	return 0
+}
+
 function doMain {
+	typeset VM=${ systemd-detect-virt 2>/dev/null; }
+
+	# und da Steinzeit-Strato noch immer legacy boot macht
+	if [[ -z ${USE_GRUB} ]]; then
+		[[ ${VM} == 'kvm' ]] && USE_GRUB=1
+	fi
+	[[ ${USE_GRUB} == '1' ]] && PKGS+=',grub-pc'
+	if [[ ${VM} == 'lxc' ]]; then
+		[[ -n ${NGZ_PKGS} ]] && PKGS+=",${NGZ_PKGS}"
+		[[ -n ${NGZ_RM_PKGS} ]] && RM_PKGS+=" ${NGZ_RM_PKGS}"
+	fi
+	checkGZname GZ ${VM} || return 99
+	getPartPrefix PPFX ${DEV} || return 98
 	if [[ -n ${EXEC} ]]; then
 		${EXEC}
 		return $?
 	fi
-	mkZfs || return 99
+	mkZfs || return 97
 	mountTarget
 	installDebootstrap
-	runBootstrap
+	runBootstrap || return 97
 	# debootstrap umounted Kram, also sicher gehen
 	mountTarget
 	postBootstrap
@@ -773,15 +882,20 @@ USAGE="[-?${VERSION}"' ]
 [-copyright?Copyright (c) 2026 Jens Elkner. All rights reserved.]
 [-license?CDDL 1.0]
 [+NAME?'"${PROG}"' - Linux install via debootstrap.]
-[+DESCRIPTION?This Script installs debootstrap, installs the miniroot to '"${TMP_ROOT}"', removes unneeded packages and finally updates the installation.]
+[+DESCRIPTION?Das Skript installiert debootstrap, das Miniroot nach '"${TMP_ROOT}"', löscht alle überflüssigen Pakete und aktualisiert abschließend die Installation. Das Paßwort bzw. der entsprechende Hash für den Nutzer \broot\b und \badmin\b wird dabei auf den gleichen Wert vom Nutzer \binstaller\b des laufenden Systems gesetzz, soweit es diesen gibt und selbiger ok aussieht, anderenfalls mit in diesem Skript hinterlegten (\bPW_ADM\b, \bPW_ROOT\b) ersetzt.]
 [h:help?Print this help and exit.]
 [F:functions?Print a list of all functions available.]
 [T:trace]:[functionList?A comma separated list of functions of this script to trace (convinience for troubleshooting).] 
 [+?]
+[G:no-grub?Grub-Bootmanager und -Fixes nicht installieren.]
+[g:grub?Erzwinge die Installation vom Grub-Bootmanager und modifiziere das setup so, daß dieser mit dem systemd-bootd setup synchronisiert wird. Per default versucht das script herauszufinden, ob es auf einer VM läuft. Wenn ja, wird diese Option automatisch aktiviert (kann aber mit der Option -G wieder deaktiviert werden).]
+[N:nodename]:[name?Den nodename der installierten Linux-Instanz auf \aname\a setzen. Wird die Option nicht angegeben, wird auf einer KVM \b'"${DEFAULT_GZ_NAME}"'\b verwendet, anderenfalls der aktuelle nodename.]
+[n:dry?Dry mode aktivieren, d.h. nur anzeigen, welche Befehle aufgerufen werden würden, aber diese nicht wirklich ausführen.]
+[p:partition]:[device?Der Pfad für die ZFS-Partition auf der Linux installiert werden soll. Es wird immer erwartet, daß dies die Nummer 2 des jeweiligen Gerätes ist. Die Partition 1 des gleichen Gerätes sollte die EFI-Partition sein. Default: '"${DEV}"']
 [x:exec]:[fname?Nur die angegebene Funktion \afname\a ausführen und script beenden.]
 '
 X="${ print ${USAGE} ; }"
-DRY= EXEC=
+DRY= EXEC= USE_GRUB= NDEV= PPFX=
 while getopts "${X}" OPT ; do
 	case ${OPT} in
 		h) showUsage ; exit 0 ;;
@@ -792,14 +906,19 @@ while getopts "${X}" OPT ; do
 			fi
 			;;
 		F) typeset +f && exit 0 ;;
+		N) GZ=${OPTARG} ;;
+		G) USE_GRUB=0 ;;
+		g) USE_GRUB=1 ;;
 		n) DRY='print -- ' ;;
+		p) NDEV=${OPTARG} ;;
 		x) EXEC=${OPTARG} ;;
 		*) showUsage 1 ; exit 1 ;;
 	esac
 done
+[[ -n ${NDEV} ]] && DEV="${NDEV}"
 
 X=$((OPTIND-1))
 shift $X && OPTIND=1
-unset X
+unset X NDEV
 
 doMain "$@"
