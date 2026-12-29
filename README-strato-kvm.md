@@ -302,9 +302,9 @@ Der Einfachheit halber schieben wir wieder alle hoch, so wie nach der Neuinstall
 	scp *.sh *.kshlib 42_custom update-efi root@${IP}:
 	```
 
-1. **[Blockgrößen-Anpassung und Partitionierung](../../../setup-bare-metal/README.md)**.
+1. **[Blockgrößen-Anpassung und Partitionierung](./README-bare-metal.md)**.
 
-	Bei einer normalen Kiste müßte nun der Datenträger, auf dem Linux installiert werden soll, formatiert werden (siehe [Link oben](../../../setup-bare-metal/README.md)). Bei einer KVM haben wir es allerdings mit einer virtuellen Festplatte zu tun und können deshalb bzgl. Blockgrößen nix ändern, müssen damit Vorlieb nehmen, was beim KVM-Server eingestellt ist. Die Partitionierung und das Anlegen der Dateisysteme übernimmt dann automatisch das Script im folgenden Schritt.
+	Bei einer normalen Kiste müßte nun der Datenträger, auf dem Linux installiert werden soll, formatiert werden (siehe [Link oben](./README-bare-metal.md)). Bei einer KVM haben wir es allerdings mit einer virtuellen Festplatte zu tun und können deshalb bzgl. Blockgrößen nix ändern, müssen damit Vorlieb nehmen, was beim KVM-Server eingestellt ist. Die Partitionierung und das Anlegen der Dateisysteme übernimmt dann automatisch das Script im folgenden Schritt.
 
 1. Installation starten.
 Da die Skripte die ksh93 benutzen, die aber leider

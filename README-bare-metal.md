@@ -1,6 +1,6 @@
 # Installation eines Bare Metal Servers/Desktops
 
-Im Prinzip funktioniert alles analog wie bei [strato-kvm](../../../strato-kvm) dokumentiert.
+Im Prinzip funktioniert alles analog wie für die [Strato-KVM](./README-strato-kvm.md) dokumentiert.
 
 ## Plan
 
@@ -138,7 +138,7 @@ Damit sollte nun die Maschine via ausgewählter Netzwerkkarte booten.
 
 ### Boot
 
-Wie im DHCP-Setup beschrieben basiert unser Preboot eXecution Environment (PXE) Setup auf PXELINUX, das uns das Menu präsentiert, in dem wir den passenden Live-Server auswählen. Das hochfahrende System startet automatisch den Live-Installer. Da geht's nun weiter wie im Kapitel **Installation : Die manuelle Installation** der [strato-kvm/README.md](../../../strato-kvm/README.md) beschrieben.
+Wie im DHCP-Setup beschrieben basiert unser Preboot eXecution Environment (PXE) Setup auf PXELINUX, das uns das Menu präsentiert, in dem wir den passenden Live-Server auswählen. Das hochfahrende System startet automatisch den Live-Installer. Da geht's nun weiter wie im Kapitel **Installation : Die manuelle Installation** der [Strato-KVM-README](./README-strato-kvm.md) beschrieben.
 
 > [!TIP]
 > Falls man im Textmode (aus der Ferne) arbeitet, wird als erster Dialog des Installers evtl. noch der nachfolgende Dialog gezeigt. Dort `rich mode` auswählen. Wenn es wider Erwarten zuviel Zeichensalat gibt, einfach das ganze nochmal und bei `basic` bleiben.
@@ -167,7 +167,7 @@ Wie im DHCP-Setup beschrieben basiert unser Preboot eXecution Environment (PXE) 
 
 ## Installation
 
-Wie gesagt, alles analog [strato-kvm/README.md](../../../strato-kvm/README.md#Installation), also erstmal im Installer das laufendes Betriebssystem konfigurieren. Sind wir bei der `Storage configuration` angekommen, gehen wir ebenfalls wieder mit _Strg+Z_ auf die Kommandozeile über und machen mit der manuellen Installation weiter.
+Wie gesagt, alles analog [Strato-KVM-README](./README-strato-kvm.md#Installation), also erstmal im Installer das laufendes Betriebssystem konfigurieren. Sind wir bei der `Storage configuration` angekommen, gehen wir ebenfalls wieder mit _Strg+Z_ auf die Kommandozeile über und machen mit der manuellen Installation weiter.
 
 **Bevor** wir dann aber das `010_bootstrap-ubuntu.sh` starten und Linux damit auf dem gewählten Datenträger installieren, müssen wir disen noch vorbereiten.
 
