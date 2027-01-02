@@ -278,7 +278,7 @@ function mountTarget {
 function runBootstrap {
 	Log.info "$0: Starte debootstrap ..."
 	# Bootstrapping Ubuntu noble miniroot ...
-	${DRY} sh -x /usr/sbin/debootstrap --verbose --components=main,universe \
+	${DRY} /usr/sbin/debootstrap --verbose --components=main,universe \
 		--arch=amd64 --include=${PKGS} --keep-debootstrap-dir \
 		--exclude=libnss-systemd \
 		${OS_REL} ${TMP_ROOT} http://de.archive.ubuntu.com/ubuntu
@@ -882,7 +882,7 @@ USAGE="[-?${VERSION}"' ]
 [-copyright?Copyright (c) 2026 Jens Elkner. All rights reserved.]
 [-license?CDDL 1.0]
 [+NAME?'"${PROG}"' - Linux install via debootstrap.]
-[+DESCRIPTION?Das Skript installiert debootstrap, das Miniroot nach '"${TMP_ROOT}"', löscht alle überflüssigen Pakete und aktualisiert abschließend die Installation. Das Paßwort bzw. der entsprechende Hash für den Nutzer \broot\b und \badmin\b wird dabei auf den gleichen Wert vom Nutzer \binstaller\b des laufenden Systems gesetzz, soweit es diesen gibt und selbiger ok aussieht, anderenfalls mit in diesem Skript hinterlegten (\bPW_ADM\b, \bPW_ROOT\b) ersetzt.]
+[+DESCRIPTION?Das Skript installiert debootstrap, das Miniroot nach '"${TMP_ROOT}"', löscht alle überflüssigen Pakete und aktualisiert abschließend die Installation. Das Paßwort bzw. der entsprechende Hash für den Nutzer \broot\b und \badmin\b wird dabei auf den gleichen Wert vom Nutzer \binstaller\b des laufenden Systems gesetzt, soweit es diesen gibt und selbiger ok aussieht, anderenfalls mit in diesem Skript hinterlegten (\bPW_ADM\b, \bPW_ROOT\b) ersetzt.]
 [h:help?Print this help and exit.]
 [F:functions?Print a list of all functions available.]
 [T:trace]:[functionList?A comma separated list of functions of this script to trace (convinience for troubleshooting).] 

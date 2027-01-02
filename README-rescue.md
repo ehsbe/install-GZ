@@ -31,13 +31,13 @@ weniger brauchbare Oberfläche.
 
 ![GParted Xserver](images/rescue-screen-Xserver.gif)
 
-- Zwecks Notfall/Reparatur ist es vermutlich ausreichend. Allerdings ist es weder ein Ubuntu geschweigen denn eine zum Produktiv-System passende Version
+- Zwecks Notfall/Reparatur ist es vermutlich ausreichend. Allerdings ist es weder ein Ubuntu, geschweigen denn eine zum Produktiv-System passende Version
 (z.B. derzeit Debian sid alias experimental mit 6.18.5er kernel vs.
 Ubuntu noble 24.04 mit 6.8.0er kernel). Gerade wenn man mit modernen
 Filesystemen wie ZFS arbeitet, kann das katastrophale Folgen haben.
 
   Ergo sollte man zur Reparatur lieber den "eigenen" Kernel von 'nem Miniroot
-auf der ESP oder eineentsprechende Live-Server-CD starten. Also Terminal öffnen
+auf der ESP oder eine entsprechende Live-Server-CD starten. Also Terminal öffnen
 und mittels 'sudo reboot' Rettungssystem neu starten.
 
 ![GParted Xserver reboot](images/rescue-screen-Xserver-reboot.gif)

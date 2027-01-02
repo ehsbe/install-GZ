@@ -302,6 +302,13 @@ Der Einfachheit halber schieben wir wieder alle hoch, so wie nach der Neuinstall
 	scp *.sh *.kshlib 42_custom update-efi root@${IP}:
 	```
 
+1. ksh93 installieren.
+Das Live-Server-Image hat per default keine ksh93 installiert. Also nachholen mit:
+
+	```sh
+	scp ./000_shells.sh
+	```
+
 1. **[Blockgrößen-Anpassung und Partitionierung](./README-bare-metal.md)**.
 
 	Bei einer normalen Kiste müßte nun der Datenträger, auf dem Linux installiert werden soll, formatiert werden (siehe [Link oben](./README-bare-metal.md)). Bei einer KVM haben wir es allerdings mit einer virtuellen Festplatte zu tun und können deshalb bzgl. Blockgrößen nix ändern, müssen damit Vorlieb nehmen, was beim KVM-Server eingestellt ist. Die Partitionierung und das Anlegen der Dateisysteme übernimmt dann automatisch das Script im folgenden Schritt.
@@ -328,6 +335,18 @@ anschließend die Installation des OS:
 	```sh
 	reboot
 	```
+
+1. DNS checken
+
+```sh
+ls -l /etc/resolv.conf
+# falls link auf bullshit systemd DNS stup resolver, dann fixen mit:
+ln -sf /var/run/systemd/resolve/resolv.conf /etc/resolv.conf
+```
+
+1. Unnötige firmware-Pakete löschen (optional).
+Seit Release 24.04.5 hat Ubuntu endlich sein ärgerliches Riesenpaket linux-firmware (gewöhnlich zwischen 0.6 - 1.2 GB) in mehrere linux-firmware-* Pakete unterteilt, so daß nun ein Großteil davon weggeworfen werden können und damit die OS updates deutlich schlankenker und schneller sind. Das Skript [fwpkgs2use.sh](./fwpkgs2use.sh) hilft dabei rauszufinden, welche Pakete weggeworfen werden können. Es schaut, welche Module gerade geladen sind und ob selbige zu einem der installierten firmware-Pakete gehört. Wenn ja, wird es von der Purge-Liste gestrichen. Final werden alle Pakete ausgegeben, die problemlos gelöscht werden können. Mit `apt purge ...` sollte man diese wirklich löschen. Analog sollten auf einer KVM die Pakete `amd64-microcode` und `intel-microcode` gelöscht werden (bei bare metal nur die nicht relevante).
+
 
 1. Originalzustand sichern.
 Das tun wir nun effizient und ratz fatz in dem
